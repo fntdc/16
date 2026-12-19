@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Manuscrit oublié — La fouille</title>
+<style>
+  :root{
+    --fond:#FDF1DC;
+    --carte:#FBF6EA;
+    --beige:#E8DFCF;
+    --lavande:#D0C0E4;
+    --or:#F5D388;
+    --bleu:#243856;
+    --violet:#3D394A;
+    --terra:#A5492F;
+    --peche:#F6E3D3;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:Verdana,Arial,sans-serif;
+    background:var(--fond);
+    color:var(--violet);
+    min-height:100vh;
+    padding:24px 16px 48px;
+  }
+  .wrap{max-width:1100px;margin:0 auto;}
+  /* ---- entête ---- */
+  .kicker{
+    color:var(--terra);
+    font-size:12px;
+    letter-spacing:2.5px;
+    font-weight:bold;
+    margin-bottom:8px;
+  }
+  .head{display:flex;justify-content:space-between;align-items:flex-start;}
+  h1{
+    font-family:Georgia,'Times New Roman',serif;
+    font-size:34px;
+    color:var(--violet);
+    margin-bottom:10px;
+  }
+  .bar{width:64px;height:5px;background:var(--or);border-radius:3px;margin-bottom:6px;}
+  .head-right{text-align:right;}
+  .score-label{font-size:11px;letter-spacing:2px;color:var(--violet);opacity:.7;}
+  .score{
+    font-family:Georgia,serif;
+    font-size:26px;
+    color:var(--bleu);
+    font-weight:bold;
+  }
+  .dots{display:flex;gap:6px;justify-content:flex-end;margin-top:8px;}
+  .dot{
+    width:12px;height:12px;border-radius:50%;
+    background:var(--beige);
+    border:1.5px solid var(--violet);
+    opacity:.45;
+  }
+  .dot.on{opacity:1;}
+  .sous-titre{margin-top:14px;font-size:14px;color:var(--violet);}
+  /* ---- mise en page ---- */
+  .layout{display:flex;gap:24px;margin-top:26px;align-items:flex-start;flex-wrap:wrap;}
+  .col-carnet{flex:1 1 340px;min-width:300px;}
+  .col-grille{flex:1.25 1 420px;min-width:340px;}
+  .panel{
+    background:var(--carte);
+    border-radius:18px;
+    padding:20px 22px;
+    box-shadow:0 4px 14px rgba(61,57,74,.10);
+  }
+  .panel-title{
+    font-family:Georgia,serif;
+    font-size:20px;
+    color:var(--violet);
+    margin-bottom:4px;
+  }
+  .panel-sous{font-size:12px;color:var(--violet);opacity:.75;margin-bottom:14px;}
+  /* ---- carnet ---- */
+  .dom-label{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:11px;font-weight:bold;letter-spacing:1.5px;
+    margin:12px 0 6px;
+    text-transform:uppercase;
+  }
+  .dom-pastille{width:11px;height:11px;border-radius:50%;display:inline-block;}
+  .carnet-item{
+    display:flex;align-items:baseline;gap:8px;
+    padding:7px 10px;border-radius:10px;
+    font-size:13px;line-height:1.45;
+  }
+  .carnet-item .num{
+    font-weight:bold;font-size:11px;min-width:20px;
+    color:var(--violet);opacity:.75;
+  }
+  .carnet-item .mot{
+    font-family:Georgia,serif;
+    font-weight:bold;
+    letter-spacing:.5px;
+    color:transparent;
+  }
+  .carnet-item .mot.revele{color:var(--bleu);}
+  .carnet-item.trouve{background:var(--peche);}
+  .carnet-item .mot-revele-par-indice{color:var(--terra);}
+  /* ---- grille ---- */
+  .grille{
+    display:grid;
+    grid-template-columns:repeat(10,1fr);
+    gap:5px;
+    background:var(--beige);
+    border-radius:16px;
+    padding:12px;
+    user-select:none;
+  }
+  .case{
+    aspect-ratio:1/1;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--carte);
+    border-radius:8px;
+    font-size:15px;font-weight:bold;
+    color:var(--violet);
+    cursor:pointer;
+    transition:background .12s, color .12s;
+  }
+  .case:hover{background:#F1E9D6;}
+  .case.sel{background:var(--or);color:var(--violet);}
+  .case.err{background:#E2A08D;color:#7A2A16;animation:flash .35s;}
+  @keyframes flash{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
+  .case.lit{background:var(--beige);color:var(--bleu);box-shadow:inset 0 0 0 2px var(--bleu);}
+  /* ---- boutons ---- */
+  .actions{display:flex;gap:12px;margin-top:16px;align-items:center;}
+  .btn{
+    font-family:Verdana,sans-serif;
+    font-size:13px;font-weight:bold;
+    border:none;border-radius:24px;
+    padding:10px 22px;cursor:pointer;
+    background:var(--bleu);color:#FBF6EA;
+    transition:opacity .15s;
+  }
+  .btn:hover{opacity:.85;}
+  .btn.gold{background:var(--or);color:var(--violet);}
+  .btn:disabled{opacity:.4;cursor:default;}
+  /* ---- feedback ---- */
+  .feedback{
+    margin-top:16px;
+    background:var(--peche);
+    border-radius:14px;
+    padding:14px 18px;
+    font-size:13.5px;line-height:1.55;
+    color:var(--terra);
+    display:none;
+  }
+  .feedback.show{display:block;}
+  .feedback b{color:var(--bleu);}
+  /* ---- overlay final ---- */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(61,57,74,.45);
+    display:none;align-items:center;justify-content:center;
+    padding:20px;z-index:50;
+  }
+  .overlay.show{display:flex;}
+  .final{
+    background:var(--carte);
+    border-radius:22px;
+    padding:36px 40px;
+    max-width:460px;width:100%;
+    text-align:center;
+    box-shadow:0 10px 40px rgba(36,56,86,.35);
+  }
+  .final .kicker{margin-bottom:10px;}
+  .final h2{font-family:Georgia,serif;font-size:28px;color:var(--violet);margin-bottom:12px;}
+  .final .score-final{font-family:Georgia,serif;font-size:46px;color:var(--bleu);font-weight:bold;margin-bottom:8px;}
+  .final p{font-size:14px;line-height:1.6;margin-bottom:22px;}
+  footer{margin-top:26px;font-size:11px;color:var(--violet);opacity:.6;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">LE MANUSCRIT OUBLIÉ · PAGE UNIQUE</div>
+  <div class="head">
+    <div>
+      <h1>La fouille</h1>
+      <div class="bar"></div>
+    </div>
+    <div class="head-right">
+      <div class="score-label">SCORE</div>
+      <div class="score" id="score">300</div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+  <p class="sous-titre">Dix historismes se cachent dans le manuscrit. Le carnet ne donne que leurs définitions&nbsp;: retrouvez chaque mot dans la grille, cliquez d&rsquo;abord sur sa premi&egrave;re lettre, puis sur sa derni&egrave;re.</p>
+
+  <div class="layout">
+    <div class="col-carnet">
+      <div class="panel">
+        <div class="panel-title">Carnet de fouilles</div>
+        <div class="panel-sous">Les mots sont cach&eacute;s&nbsp;: seules les d&eacute;finitions sont lisibles.</div>
+        <div id="carnet"></div>
+      </div>
+    </div>
+    <div class="col-grille">
+      <div class="panel">
+        <div class="panel-title">Le manuscrit</div>
+        <div class="panel-sous">Horizontalement, verticalement, en diagonale &mdash; dans les deux sens.</div>
+        <div class="grille" id="grille"></div>
+        <div class="actions">
+          <button class="btn gold" id="btnIndice">Indice (&minus;20)</button>
+        </div>
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Un clic sur la premi&egrave;re lettre, un second sur la derni&egrave;re &mdash; la ligne doit &ecirc;tre droite.</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="final">
+    <div class="kicker">PAGE UNIQUE · RÉSULTAT</div>
+    <h2>Manuscrit déchiffré&nbsp;!</h2>
+    <div class="score-final" id="scoreFinal">0</div>
+    <p id="verdict"></p>
+    <button class="btn" id="btnRejouer">Rejouer</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+var TAILLE = 10;
+var SCORE_MAX = 300;
+
+var DOMAINES = {
+  mil:  {nom:'Militaire et armes',        fond:'#243856', texte:'#FBF6EA'},
+  inst: {nom:'Institutions',              fond:'#3D394A', texte:'#FBF6EA'},
+  quo:  {nom:'Vie quotidienne',           fond:'#F5D388', texte:'#3D394A'},
+  spi:  {nom:'Vie spirituelle et culturelle', fond:'#D0C0E4', texte:'#3D394A'},
+  lit:  {nom:'Litt\u00e9rature',          fond:'#E8DFCF', texte:'#243856', bordure:'#243856'}
+};
+
+var MOTS = [
+  {w:'FAUTRE',    disp:'fautre',    dom:'mil',  def:'support fix\u00e9 sur la cuirasse pour maintenir la lance',
+   lesson:'<b>fautre</b> \u2014 disparu vers 1400 : la r\u00e9alit\u00e9 d\u00e9sign\u00e9e (le support de lance) a disparu avec la cavalerie. Cause n\u00b01 : la disparition de la r\u00e9alit\u00e9.'},
+  {w:'NASEL',     disp:'nasel',     dom:'mil',  def:'partie du heaume prot\u00e9geant le nez',
+   lesson:'<b>nasel</b> \u2014 l\u2019objet a disparu avec le heaume : encore la cause n\u00b01, la disparition de la r\u00e9alit\u00e9.'},
+  {w:'ENARMES',   disp:'enarmes',   dom:'mil',  def:'courroies servant \u00e0 porter le bouclier',
+   lesson:'<b>enarmes</b> \u2014 mot du domaine militaire tomb\u00e9 avec son r\u00e9f\u00e9rent : pas de r\u00e9alit\u00e9, pas de mot.'},
+  {w:'SENECHAL',  disp:'s\u00e9n\u00e9chal', dom:'inst', def:'officier royal charg\u00e9 de l\u2019administration d\u2019une province',
+   lesson:'<b>s\u00e9n\u00e9chal</b> \u2014 l\u2019institution a disparu, le mot n\u2019a pas de synonyme moderne : c\u2019est la marque de l\u2019historisme.'},
+  {w:'JACOBIN',   disp:'jacobin',   dom:'inst', def:'membre du club r\u00e9volutionnaire',
+   lesson:'<b>jacobin</b> \u2014 historisme politique ; il survit pourtant dans le discours moderne avec une valeur ironique ou satirique.'},
+  {w:'CRINOLINE', disp:'crinoline', dom:'quo',  def:'jupe \u00e0 armature m\u00e9tallique',
+   lesson:'<b>crinoline</b> \u2014 l\u2019objet de mode a disparu ; le mot ne survit que dans les contextes historiques.'},
+  {w:'POURPOINT', disp:'pourpoint', dom:'quo',  def:'veste courte et ajust\u00e9e',
+   lesson:'<b>pourpoint</b> \u2014 v\u00eatement d\u2019autrefois : la r\u00e9alit\u00e9 a cess\u00e9 d\u2019\u00eatre, le mot la rappelle seulement.'},
+  {w:'DRUIDE',    disp:'druide',    dom:'spi',  def:'pr\u00eatre celte',
+   lesson:'<b>druide</b> \u2014 l\u2019institution religieuse celtique n\u2019existe plus ; le mot vit dans les textes historiques et litt\u00e9raires.'},
+  {w:'TROUVERE',  disp:'trouv\u00e8re', dom:'spi', def:'po\u00e8te lyrique du Nord de la France',
+   lesson:'<b>trouv\u00e8re</b> \u2014 la figuration du po\u00e8te du Moyen \u00c2ge a disparu ; le mot garde une valeur de couleur historique.'},
+  {w:'CHASSE',    disp:'ch\u00e2sse', dom:'lit', def:'reliquaire \u2014 mot employ\u00e9 par Victor Hugo dans Notre-Dame de Paris',
+   lesson:'<b>ch\u00e2sse</b> \u2014 l\u2019exemple de Victor Hugo : l\u2019historisme ne meurt pas toujours, il devient couleur locale dans le roman historique.'}
+];
+
+var grille = [], places = [], score = SCORE_MAX;
+var selStart = null, verrouille = false;
+
+function norme(m){return m.replace(/\u00c9/g,'E').replace(/\u00e9/g,'E').replace(/\u00e8/g,'E').replace(/\u00c0/g,'A').replace(/\u00e0/g,'A').replace(/\u00c7/g,'C').replace(/\u00e7/g,'C').toUpperCase();}
+
+function melange(t){
+  var a = t.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function placerMots(){
+  for(var essai=0; essai<50; essai++){
+    grille = [];
+    for(var r=0;r<TAILLE;r++){
+      grille.push([]);
+      for(var c=0;c<TAILLE;c++) grille[r].push(null);
+    }
+    places = [];
+    var ok = true;
+    var dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    var file = melange(MOTS.slice());
+    for(var k=0;k<file.length;k++){
+      var item = file[k];
+      var mot = norme(item.w);
+      var len = mot.length;
+      var pose = false;
+      for(var t=0; t<600 && !pose; t++){
+        var d = dirs[Math.floor(Math.random()*4)];
+        var inv = Math.random()<0.5;
+        var dr = inv ? -d[0] : d[0];
+        var dc = inv ? -d[1] : d[1];
+        var r0 = Math.floor(Math.random()*TAILLE);
+        var c0 = Math.floor(Math.random()*TAILLE);
+        var r1 = r0 + dr*(len-1), c1 = c0 + dc*(len-1);
+        if(r1<0 || r1>=TAILLE || c1<0 || c1>=TAILLE) continue;
+        var libre = true;
+        for(var i=0;i<len;i++){
+          var rr = r0+dr*i, cc = c0+dc*i;
+          if(grille[rr][cc] !== null && grille[rr][cc] !== mot.charAt(i)){libre=false;break;}
+        }
+        if(!libre) continue;
+        for(var i2=0;i2<len;i2++) grille[r0+dr*i2][c0+dc*i2] = mot.charAt(i2);
+        places.push({item:item, mot:mot, r0:r0, c0:c0, r1:r1, c1:c1, trouve:false});
+        pose = true;
+      }
+      if(!pose){ok=false;break;}
+    }
+    if(ok) return true;
+  }
+  return false;
+}
+
+function remplirGrille(){
+  var lettres = 'AEEIILNNOORSTUVBCDPMFGHQ';
+  for(var r=0;r<TAILLE;r++)
+    for(var c=0;c<TAILLE;c++)
+      if(grille[r][c]===null)
+        grille[r][c] = lettres.charAt(Math.floor(Math.random()*lettres.length));
+}
+
+function segmentEntre(a, b){
+  var dr = b.r - a.r, dc = b.c - a.c;
+  var adr = Math.abs(dr), adic = Math.abs(dc);
+  if(!(adr===0 || adic===0 || adr===adic)) return null;
+  var pas_r = Math.sign(dr), pas_c = Math.sign(dc);
+  var n = Math.max(adr, adic) + 1;
+  var seg = [];
+  for(var i=0;i<n;i++) seg.push({r:a.r + pas_r*i, c:a.c + pas_c*i});
+  return seg;
+}
+
+function memeMot(seg, pl){
+  if(seg.length !== pl.mot.length) return false;
+  var direct = true, inverse = true;
+  for(var i=0;i<seg.length;i++){
+    if(grille[seg[i].r][seg[i].c] !== pl.mot.charAt(i)) direct = false;
+    if(grille[seg[i].r][seg[i].c] !== pl.mot.charAt(pl.mot.length-1-i)) inverse = false;
+  }
+  return direct || inverse;
+}
+
+function majScore(v){
+  score = Math.max(0, score + v);
+  document.getElementById('score').textContent = score;
+}
+
+function majDots(){
+  var box = document.getElementById('dots');
+  box.innerHTML = '';
+  places.forEach(function(pl){
+    var d = document.createElement('div');
+    d.className = 'dot' + (pl.trouve ? ' on' : '');
+    d.style.background = pl.trouve ? DOMAINES[pl.item.dom].fond : '';
+    box.appendChild(d);
+  });
+}
+
+function rendreCarnet(){
+  var box = document.getElementById('carnet');
+  box.innerHTML = '';
+  var domVu = {};
+  MOTS.forEach(function(item, idx){
+    if(!domVu[item.dom]){
+      domVu[item.dom] = true;
+      var lab = document.createElement('div');
+      lab.className = 'dom-label';
+      var past = document.createElement('span');
+      past.className = 'dom-pastille';
+      past.style.background = DOMAINES[item.dom].fond;
+      lab.appendChild(past);
+      lab.appendChild(document.createTextNode(DOMAINES[item.dom].nom));
+      box.appendChild(lab);
+    }
+    var pl = places.filter(function(p){return p.item === item;})[0];
+    var ligne = document.createElement('div');
+    ligne.className = 'carnet-item' + (pl.trouve ? ' trouve' : '');
+    var num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = (idx<9?'0':'') + (idx+1);
+    var def = document.createElement('span');
+    def.innerHTML = item.def + ' &rarr;&nbsp;';
+    var mot = document.createElement('span');
+    mot.className = 'mot' + ((pl.trouve || pl.indice) ? ' revele' : '');
+    if(pl.trouve || pl.indice) mot.textContent = item.disp;
+    else mot.textContent = '\u25cf '.repeat(item.disp.length);
+    ligne.appendChild(num); ligne.appendChild(def); ligne.appendChild(mot);
+    box.appendChild(ligne);
+  });
+}
+
+function rendreGrille(){
+  var g = document.getElementById('grille');
+  g.innerHTML = '';
+  for(var r=0;r<TAILLE;r++){
+    for(var c=0;c<TAILLE;c++){
+      var cs = document.createElement('div');
+      cs.className = 'case';
+      cs.textContent = grille[r][c];
+      cs.setAttribute('data-r', r);
+      cs.setAttribute('data-c', c);
+      cs.addEventListener('click', clicCase);
+      g.appendChild(cs);
+    }
+  }
+  peindre();
+}
+
+function peindre(){
+  var cs = document.querySelectorAll('.case');
+  for(var i=0;i<cs.length;i++){
+    var r = +cs[i].getAttribute('data-r');
+    var c = +cs[i].getAttribute('data-c');
+    cs[i].className = 'case';
+    for(var k=0;k<places.length;k++){
+      var pl = places[k];
+      if(!pl.trouve) continue;
+      var dr = Math.sign(pl.r1 - pl.r0), dc = Math.sign(pl.c1 - pl.c0);
+      var n = pl.mot.length;
+      for(var j=0;j<n;j++){
+        if(pl.r0 + dr*j === r && pl.c0 + dc*j === c){
+          var dom = DOMAINES[pl.item.dom];
+          cs[i].style.background = dom.fond;
+          cs[i].style.color = dom.texte;
+          if(dom.bordure) cs[i].style.boxShadow = 'inset 0 0 0 2px ' + dom.bordure;
+          else cs[i].style.boxShadow = 'none';
+        }
+      }
+    }
+    if(selStart && selStart.r===r && selStart.c===c && !cs[i].style.background){
+      cs[i].classList.add('sel');
+    }
+  }
+}
+
+function flashErreur(seg){
+  var cs = document.querySelectorAll('.case');
+  seg.forEach(function(p){
+    for(var i=0;i<cs.length;i++){
+      if(+cs[i].getAttribute('data-r')===p.r && +cs[i].getAttribute('data-c')===p.c){
+        cs[i].classList.add('err');
+        setTimeout(function(el){return function(){el.classList.remove('err'); peindre();};}(cs[i]), 500);
+      }
+    }
+  });
+}
+
+function montreFeedback(html){
+  var f = document.getElementById('feedback');
+  f.innerHTML = html;
+  f.classList.add('show');
+}
+
+function clicCase(e){
+  if(verrouille) return;
+  var r = +e.currentTarget.getAttribute('data-r');
+  var c = +e.currentTarget.getAttribute('data-c');
+  if(!selStart){
+    selStart = {r:r, c:c};
+    peindre();
+    return;
+  }
+  if(selStart.r===r && selStart.c===c){
+    selStart = null;
+    peindre();
+    return;
+  }
+  var seg = segmentEntre(selStart, {r:r, c:c});
+  selStart = null;
+  peindre();
+  if(!seg){
+    montreFeedback('La ligne doit \u00eatre droite : horizontale, verticale ou diagonale.');
+    return;
+  }
+  var trouve = null;
+  for(var k=0;k<places.length;k++){
+    if(!places[k].trouve && memeMot(seg, places[k])){trouve = places[k]; break;}
+  }
+  if(trouve){
+    trouve.trouve = true;
+    majScore(30);
+    majDots();
+    rendreCarnet();
+    peindre();
+    montreFeedback('<b>\u00ab ' + trouve.item.disp + ' \u00bb trouv\u00e9 !</b><br>' + trouve.item.lesson);
+    if(places.every(function(p){return p.trouve;})) finDePartie();
+  } else {
+    majScore(-10);
+    flashErreur(seg);
+    montreFeedback('Ce segment ne correspond \u00e0 aucun historisme (\u221210 points).');
+  }
+}
+
+function indice(){
+  if(verrouille) return;
+  var candidats = places.filter(function(p){return !p.trouve && !p.indice;});
+  if(!candidats.length){
+    montreFeedback('Tous les mots restants sont d\u00e9j\u00e0 r\u00e9v\u00e9l\u00e9s dans le carnet \u2014 cherchez-les dans la grille !');
+    return;
+  }
+  var pl = candidats[Math.floor(Math.random()*candidats.length)];
+  pl.indice = true;
+  majScore(-20);
+  rendreCarnet();
+  montreFeedback('Indice : le mot <b>\u00ab ' + pl.item.disp + ' \u00bb</b> est maintenant lisible dans le carnet. \u00c0 vous de le trouver dans la grille (\u221220 points).');
+}
+
+function finDePartie(){
+  verrouille = true;
+  var pc = Math.round(score * 100 / SCORE_MAX);
+  var verdict;
+  if(pc >= 90) verdict = 'Arch\u00e9ologue d\u2019\u00e9lite ! Aucun historisme ne vous \u00e9chappe \u2014 Grevisse lui-m\u00eame saluerait votre fouille.';
+  else if(pc >= 65) verdict = 'Belle fouille ! Les historismes n\u2019ont presque plus de secret pour vous.';
+  else if(pc >= 40) verdict = 'Fouille honorable \u2014 mais le manuscrit garde encore quelques pages opaques.';
+  else verdict = 'Le manuscrit r\u00e9siste\u2026 Rejouez : la grille se r\u00e9g\u00e9n\u00e8re \u00e0 chaque partie !';
+  document.getElementById('scoreFinal').textContent = score;
+  document.getElementById('verdict').textContent = verdict;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function init(){
+  score = SCORE_MAX;
+  selStart = null;
+  verrouille = false;
+  placerMots();
+  remplirGrille();
+  document.getElementById('score').textContent = score;
+  document.getElementById('overlay').classList.remove('show');
+  majDots();
+  rendreCarnet();
+  rendreGrille();
+  montreFeedback('Le carnet ne donne que les d\u00e9finitions. Cliquez sur la premi\u00e8re lettre du mot, puis sur la derni\u00e8re \u2014 en ligne droite.');
+}
+
+document.getElementById('btnIndice').addEventListener('click', indice);
+document.getElementById('btnRejouer').addEventListener('click', init);
+init();
+</script>
+</body>
+</html>
